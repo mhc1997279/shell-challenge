@@ -1,6 +1,21 @@
 import sys
+import os
 
 builtin = {"echo", "exit", "type"}
+
+def find_executable(cmd):
+    path_env = os.environ.get("PATH", "")
+    for directory in path_env.split(os.pathsep):
+        if directory == "":
+            continue
+
+        full_path = os.path.join(directory, cmd)
+
+        if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
+            return full_path
+
+    return None
+
 
 def main():
     while True:
@@ -12,23 +27,37 @@ def main():
         if command == "":
             continue
 
-        if command == "exit":
+        list_command = command.split()
+        cmd = list_command[0]
+
+        if cmd == "exit":
             return
 
-        list_command = command.split()
-
-        if list_command[0] == "echo":
+        if cmd == "echo":
             print(" ".join(list_command[1:]))
             continue
 
-        if list_command[0] == "type":
-            if len(list_command) > 1 and list_command[1] in builtin:
-                print(f"{list_command[1]} is a shell builtin")
+        if cmd == "type":
+            if len(list_command) < 2:
+                continue
+
+            target = list_command[1]
+
+            if target in builtin:
+                print(f"{target} is a shell builtin")
+
             else:
-                print(f"{list_command[1]}: not found")
+                found = find_executable(target)
+                if found is not None:
+                    print(f"{target} is {found}")
+                else:
+                    print(f"{target}: not found")
+
             continue
 
-        print(f"{command}: command not found")
+        else:
+            print(f"{command}: command not found")
+
 
 if __name__ == "__main__":
     main()
