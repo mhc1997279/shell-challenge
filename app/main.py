@@ -1,5 +1,6 @@
 import sys
 import os
+import subprocess
 
 builtin = {"echo", "exit", "type"}
 
@@ -8,56 +9,56 @@ def find_executable(cmd):
     for directory in path_env.split(os.pathsep):
         if directory == "":
             continue
-
         full_path = os.path.join(directory, cmd)
-
         if os.path.isfile(full_path) and os.access(full_path, os.X_OK):
             return full_path
-
     return None
-
 
 def main():
     while True:
         sys.stdout.write("$ ")
         sys.stdout.flush()
 
-        command = input().strip()
-
-        if command == "":
+        line = sys.stdin.readline()
+        if line == "":
+            break  # EOF
+        line = line.strip()
+        if line == "":
             continue
 
-        list_command = command.split()
-        cmd = list_command[0]
+        parts = line.split()
+        cmd = parts[0]
 
+        # builtins
         if cmd == "exit":
             return
 
-        if cmd == "echo":
-            print(" ".join(list_command[1:]))
+        elif cmd == "echo":
+            print(" ".join(parts[1:]))
             continue
 
-        if cmd == "type":
-            if len(list_command) < 2:
+        elif cmd == "type":
+            if len(parts) < 2:
                 continue
-
-            target = list_command[1]
-
+            target = parts[1]
             if target in builtin:
                 print(f"{target} is a shell builtin")
-
             else:
                 found = find_executable(target)
                 if found is not None:
                     print(f"{target} is {found}")
                 else:
                     print(f"{target}: not found")
-
             continue
 
-        else:
-            print(f"{command}: command not found")
+        # external programs
+        exe_path = find_executable(cmd)
+        if exe_path is None:
+            print(f"{cmd}: command not found")
+            continue
 
+        # Run the program and let it print to our stdout/stderr
+        subprocess.run([exe_path, *parts[1:]], check=False)
 
 if __name__ == "__main__":
     main()
