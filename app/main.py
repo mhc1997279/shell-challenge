@@ -14,14 +14,17 @@ def find_executable(cmd):
             return full_path
     return None
 
+
 def main():
     while True:
+        # prompt
         sys.stdout.write("$ ")
         sys.stdout.flush()
 
         line = sys.stdin.readline()
         if line == "":
-            break
+            break  # EOF
+
         line = line.strip()
         if line == "":
             continue
@@ -29,38 +32,39 @@ def main():
         parts = line.split()
         cmd = parts[0]
 
+        # exit builtin
         if cmd == "exit":
             return
 
+        # echo builtin
         elif cmd == "echo":
             print(" ".join(parts[1:]))
             continue
 
+        # pwd builtin
         elif cmd == "pwd":
             print(os.getcwd())
             continue
 
+        # cd builtin (absolute + relative paths)
         elif cmd == "cd":
             if len(parts) < 2:
                 continue
 
             target = parts[1]
-
-            if target.startswith("/"):
-                if os.path.isdir(target):
-                    os.chdir(target)
-                else:
-                    print(f"cd: {target}: No such file or directory")
-            else:
-                # relative paths handled later
+            try:
+                os.chdir(target)
+            except (FileNotFoundError, NotADirectoryError):
                 print(f"cd: {target}: No such file or directory")
-
             continue
 
+        # type builtin
         elif cmd == "type":
             if len(parts) < 2:
                 continue
+
             target = parts[1]
+
             if target in builtin:
                 print(f"{target} is a shell builtin")
             else:
@@ -71,12 +75,18 @@ def main():
                     print(f"{target}: not found")
             continue
 
+        # external programs
         exe_path = find_executable(cmd)
         if exe_path is None:
             print(f"{cmd}: command not found")
             continue
 
-        subprocess.run([cmd, *parts[1:]], executable=exe_path, check=False)
+        subprocess.run(
+            [cmd, *parts[1:]],
+            executable=exe_path,
+            check=False
+        )
+
 
 if __name__ == "__main__":
     main()
