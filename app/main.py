@@ -2,7 +2,7 @@ import sys
 import os
 import subprocess
 
-builtin = {"echo", "exit", "type"}
+builtin = {"echo", "exit", "type", "pwd"}
 
 def find_executable(cmd):
     path_env = os.environ.get("PATH", "")
@@ -21,7 +21,7 @@ def main():
 
         line = sys.stdin.readline()
         if line == "":
-            break  # EOF
+            break
         line = line.strip()
         if line == "":
             continue
@@ -29,12 +29,15 @@ def main():
         parts = line.split()
         cmd = parts[0]
 
-        # builtins
         if cmd == "exit":
             return
 
         elif cmd == "echo":
             print(" ".join(parts[1:]))
+            continue
+
+        elif cmd == "pwd":
+            print(os.getcwd())
             continue
 
         elif cmd == "type":
@@ -51,7 +54,6 @@ def main():
                     print(f"{target}: not found")
             continue
 
-        # external programs
         exe_path = find_executable(cmd)
         if exe_path is None:
             print(f"{cmd}: command not found")
