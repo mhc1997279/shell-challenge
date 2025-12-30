@@ -57,8 +57,7 @@ def main():
             print(f"{cmd}: command not found")
             continue
 
-        # Run the program and let it print to our stdout/stderr
-        subprocess.run([exe_path, *parts[1:]], check=False)
+        subprocess.run([cmd, *parts[1:]], executable=exe_path, check=False)
 
 if __name__ == "__main__":
     main()
