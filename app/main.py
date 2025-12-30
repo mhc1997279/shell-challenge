@@ -18,19 +18,26 @@ def parse_args(line):
     args = []
     current = []
     in_single = False
+    in_double = False
 
     i = 0
     while i < len(line):
         ch = line[i]
 
-        # toggle single-quote mode, don't include the quote itself
-        if ch == "'":
+        # toggle single quotes only if not inside double quotes
+        if ch == "'" and not in_double:
             in_single = not in_single
             i += 1
             continue
 
-        # whitespace splits args only if we're NOT inside single quotes
-        if not in_single and ch.isspace():
+        # toggle double quotes only if not inside single quotes
+        if ch == '"' and not in_single:
+            in_double = not in_double
+            i += 1
+            continue
+
+        # whitespace splits args only when not in any quotes
+        if not in_single and not in_double and ch.isspace():
             if current:
                 args.append("".join(current))
                 current = []
@@ -41,15 +48,14 @@ def parse_args(line):
                 i += 1
             continue
 
-        # normal character
         current.append(ch)
         i += 1
 
-    # add the final arg (if any)
     if current:
         args.append("".join(current))
 
     return args
+
 
 def main():
     while True:
