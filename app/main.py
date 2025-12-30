@@ -14,6 +14,43 @@ def find_executable(cmd):
             return full_path
     return None
 
+def parse_args(line):
+    args = []
+    current = []
+    in_single = False
+
+    i = 0
+    while i < len(line):
+        ch = line[i]
+
+        # toggle single-quote mode, don't include the quote itself
+        if ch == "'":
+            in_single = not in_single
+            i += 1
+            continue
+
+        # whitespace splits args only if we're NOT inside single quotes
+        if not in_single and ch.isspace():
+            if current:
+                args.append("".join(current))
+                current = []
+
+            # skip consecutive whitespace
+            i += 1
+            while i < len(line) and line[i].isspace():
+                i += 1
+            continue
+
+        # normal character
+        current.append(ch)
+        i += 1
+
+    # add the final arg (if any)
+    if current:
+        args.append("".join(current))
+
+    return args
+
 def main():
     while True:
         sys.stdout.write("$ ")
@@ -23,11 +60,14 @@ def main():
         if line == "":
             break
 
-        line = line.strip()
-        if line == "":
+        line = line.rstrip("\n")
+        if line.strip() == "":
             continue
 
-        parts = line.split()
+        parts = parse_args(line)
+        if not parts:
+            continue
+
         cmd = parts[0]
 
         if cmd == "exit":
@@ -75,6 +115,7 @@ def main():
                     print(f"{target}: not found")
             continue
 
+        # external programs
         exe_path = find_executable(cmd)
         if exe_path is None:
             print(f"{cmd}: command not found")
