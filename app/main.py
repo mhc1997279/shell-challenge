@@ -24,7 +24,7 @@ def parse_args(line):
     while i < len(line):
         ch = line[i]
 
-        # 1) backslash escaping OUTSIDE quotes: \X -> X
+        # backslash escaping OUTSIDE quotes: \X -> X
         if not in_single and not in_double and ch == "\\":
             i += 1
             if i < len(line):
@@ -32,31 +32,31 @@ def parse_args(line):
                 i += 1
             continue
 
-        # 2) backslash behavior INSIDE double quotes:
-        #    \" -> "   and   \\ -> \
-        #    otherwise keep "\" literally
+        # backslash behavior INSIDE double quotes:
+        # \" -> "   and   \\ -> \
+        # otherwise keep "\" literally
         if in_double and not in_single and ch == "\\":
             if i + 1 < len(line) and line[i + 1] in ['\\', '"']:
-                current.append(line[i + 1])  # escaped char
+                current.append(line[i + 1])
                 i += 2
             else:
-                current.append("\\")         # keep backslash literally
+                current.append("\\")
                 i += 1
             continue
 
-        # 3) toggle single quotes (only when not in double quotes)
+        # toggle single quotes only if not inside double quotes
         if ch == "'" and not in_double:
             in_single = not in_single
             i += 1
             continue
 
-        # 4) toggle double quotes (only when not in single quotes)
+        # toggle double quotes only if not inside single quotes
         if ch == '"' and not in_single:
             in_double = not in_double
             i += 1
             continue
 
-        # 5) whitespace splits args only when not in any quotes
+        # whitespace splits args only when not in any quotes
         if not in_single and not in_double and ch.isspace():
             if current:
                 args.append("".join(current))
@@ -67,7 +67,6 @@ def parse_args(line):
                 i += 1
             continue
 
-        # 6) normal character
         current.append(ch)
         i += 1
 
@@ -93,17 +92,40 @@ def main():
         if not parts:
             continue
 
+        # --- handle stdout redirection ( > and 1> ) ---
+        redirect_path = None
+        if ">" in parts:
+            idx = parts.index(">")
+            redirect_path = parts[idx + 1]
+            parts = parts[:idx]
+        elif "1>" in parts:
+            idx = parts.index("1>")
+            redirect_path = parts[idx + 1]
+            parts = parts[:idx]
+
+        if not parts:
+            continue
+
         cmd = parts[0]
+
+        # helper: write output either to terminal or file
+        def write_out(text):
+            if redirect_path is None:
+                sys.stdout.write(text)
+                sys.stdout.flush()
+            else:
+                with open(redirect_path, "w") as f:
+                    f.write(text)
 
         if cmd == "exit":
             return
 
         elif cmd == "echo":
-            print(" ".join(parts[1:]))
+            write_out(" ".join(parts[1:]) + "\n")
             continue
 
         elif cmd == "pwd":
-            print(os.getcwd())
+            write_out(os.getcwd() + "\n")
             continue
 
         elif cmd == "cd":
@@ -111,7 +133,6 @@ def main():
                 continue
 
             target = parts[1]
-
             if target == "~":
                 home = os.environ.get("HOME")
                 if home is None:
@@ -131,13 +152,13 @@ def main():
 
             target = parts[1]
             if target in builtin:
-                print(f"{target} is a shell builtin")
+                write_out(f"{target} is a shell builtin\n")
             else:
                 found = find_executable(target)
                 if found is not None:
-                    print(f"{target} is {found}")
+                    write_out(f"{target} is {found}\n")
                 else:
-                    print(f"{target}: not found")
+                    write_out(f"{target}: not found\n")
             continue
 
         # external programs
@@ -146,7 +167,16 @@ def main():
             print(f"{cmd}: command not found")
             continue
 
-        subprocess.run([cmd, *parts[1:]], executable=exe_path, check=False)
+        if redirect_path is None:
+            subprocess.run([cmd, *parts[1:]], executable=exe_path, check=False)
+        else:
+            with open(redirect_path, "w") as f:
+                subprocess.run(
+                    [cmd, *parts[1:]],
+                    executable=exe_path,
+                    stdout=f,        # redirect stdout only
+                    check=False
+                )
 
 if __name__ == "__main__":
     main()
