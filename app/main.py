@@ -24,6 +24,14 @@ def parse_args(line):
     while i < len(line):
         ch = line[i]
 
+        # backslash escaping ONLY outside quotes
+        if not in_single and not in_double and ch == "\\":
+            i += 1
+            if i < len(line):
+                current.append(line[i])  # take next char literally
+                i += 1
+            continue
+
         # toggle single quotes only if not inside double quotes
         if ch == "'" and not in_double:
             in_single = not in_single
@@ -48,6 +56,7 @@ def parse_args(line):
                 i += 1
             continue
 
+        # normal character
         current.append(ch)
         i += 1
 
@@ -55,7 +64,6 @@ def parse_args(line):
         args.append("".join(current))
 
     return args
-
 
 def main():
     while True:
