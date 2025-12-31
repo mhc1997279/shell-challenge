@@ -24,39 +24,50 @@ def parse_args(line):
     while i < len(line):
         ch = line[i]
 
-        # backslash escaping ONLY outside quotes
+        # 1) backslash escaping OUTSIDE quotes: \X -> X
         if not in_single and not in_double and ch == "\\":
             i += 1
             if i < len(line):
-                current.append(line[i])  # take next char literally
+                current.append(line[i])
                 i += 1
             continue
 
-        # toggle single quotes only if not inside double quotes
+        # 2) backslash behavior INSIDE double quotes:
+        #    \" -> "   and   \\ -> \
+        #    otherwise keep "\" literally
+        if in_double and not in_single and ch == "\\":
+            if i + 1 < len(line) and line[i + 1] in ['\\', '"']:
+                current.append(line[i + 1])  # escaped char
+                i += 2
+            else:
+                current.append("\\")         # keep backslash literally
+                i += 1
+            continue
+
+        # 3) toggle single quotes (only when not in double quotes)
         if ch == "'" and not in_double:
             in_single = not in_single
             i += 1
             continue
 
-        # toggle double quotes only if not inside single quotes
+        # 4) toggle double quotes (only when not in single quotes)
         if ch == '"' and not in_single:
             in_double = not in_double
             i += 1
             continue
 
-        # whitespace splits args only when not in any quotes
+        # 5) whitespace splits args only when not in any quotes
         if not in_single and not in_double and ch.isspace():
             if current:
                 args.append("".join(current))
                 current = []
 
-            # skip consecutive whitespace
             i += 1
             while i < len(line) and line[i].isspace():
                 i += 1
             continue
 
-        # normal character
+        # 6) normal character
         current.append(ch)
         i += 1
 
